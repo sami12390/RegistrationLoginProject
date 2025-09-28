@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>User List</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f6f8fb;
+      padding: 20px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    th,
+    td {
+      padding: 12px 15px;
+      border-bottom: 1px solid #eee;
+      text-align: left;
+    }
+
+    th {
+      background: #2563eb;
+      color: white;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    button {
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-right: 5px;
+    }
+
+    .edit-btn {
+      background: #2563eb;
+      color: white;
+    }
+
+    .reset-btn {
+      background: #dc2626;
+      color: white;
+    }
+
+    .delete-btn {
+      background: #6b7280;
+      color: white;
+    }
+
+    .heading {
+      text-align: center;
+    }
+  </style>
+</head>
+
+<body>
+  <h1 class="heading">User List</h1>
+  <table id="userTable">
+    <thead>
+      <tr>
+        <th>S.No</th>
+        <th>Username</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    async function fetchUsers() {
+      try {
+        const res = await fetch("/api/users/all");
+        if (!res.ok) throw new Error("Failed to fetch users");
+        const users = await res.json();
+        const tbody = document.querySelector("#userTable tbody");
+        tbody.innerHTML = "";
+
+        users.forEach((user, index) => {
+          const row = document.createElement("tr");
+
+          row.innerHTML = `
+            <td>${index + 1}</td>
+            <td>${user.username}</td>
+            <td>
+              <button class="edit-btn">Edit</button>
+              <button class="reset-btn">Reset Password</button>
+              <button class="delete-btn">Delete</button>
+
+            </td>
+          `;
+
+          //  Edit Button → redirect to edit page
+          row.querySelector(".edit-btn").addEventListener("click", () => {
+            window.location.href = `edit.html?id=${user.id}`;
+          });
+
+          //  Reset Password
+          row.querySelector(".reset-btn").addEventListener("click", async () => {
+            const newPassword = prompt("Enter new password for " + user.username);
+            if (!newPassword) return;
+
+            const updateRes = await fetch(`/api/users/${user.id}/reset-password`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ password: newPassword })
+            });
+
+            if (updateRes.ok) {
+              alert("Password reset successfully!");
+            } else {
+              alert("Failed to reset password!");
+            }
+          });
+
+          //  Delete User
+          row.querySelector(".delete-btn").addEventListener("click", async () => {
+            if (!confirm("Are you sure you want to delete " + user.username + "?")) return;
+
+            const delRes = await fetch(`/api/users/${user.id}`, { method: "DELETE" });
+            if (delRes.ok) {
+              alert("User deleted successfully!");
+              fetchUsers(); // Refresh list & serial numbers
+            } else {
+              alert("Failed to delete user!");
+            }
+          });
+
+          tbody.appendChild(row);
+        });
+      } catch (err) {
+        console.error(err);
+        alert("Error fetching users");
+      }
+    }
+
+    fetchUsers();
+  </script>
+</body>
+
+</html>

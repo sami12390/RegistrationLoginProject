@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Dashboard</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            background: #f6f8fb;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, .08);
+            margin-top: 30vh;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        #actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            margin-top: 50px;
+        }
+
+        button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .tick {
+            color: green;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2 id="welcomeText">Welcome!</h2>
+        <div id="actions">
+            <button id="detailsBtn">Details</button>
+            <button id="uploadBtn">Upload ID</button>
+            <input type="file" id="fileInput" accept="image/*">
+        </div>
+        <div id="uploadStatus"></div>
+    </div>
+
+    <script>
+        const userId = localStorage.getItem("userId");
+        const role = localStorage.getItem("role");
+
+        if (!userId || !role) window.location.href = "login.html";
+
+        if (role === "ADMIN") {
+            window.location.href = "user.html"; // admin → user list
+        } else {
+            // Fetch user info
+            fetch(`/api/users/${userId}`)
+                .then(res => res.json())
+                .then(user => {
+                    document.getElementById("welcomeText").innerText = `Welcome ${user.firstName}!`;
+
+                    // Details button
+                    document.getElementById("detailsBtn").onclick = () => {
+                        window.location.href = `profile.html?id=${user.id}`;
+                    };
+
+                    // Check if image uploaded
+                    // if (user.uploadedImage) {
+                    //     const tick = document.createElement("div");
+                    //     tick.className = "tick";
+                    //     tick.innerText = "✔ Upload ID uploaded";
+                    //     document.getElementById("uploadStatus").appendChild(tick);
+                    // }
+                });
+
+            // Upload button triggers file input
+            const uploadBtn = document.getElementById("uploadBtn");
+            const fileInput = document.getElementById("fileInput");
+
+            uploadBtn.onclick = () => fileInput.click();
+
+            fileInput.onchange = async () => {
+                const file = fileInput.files[0];
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append("file", file);
+
+                try {
+                    const res = await fetch(`/api/users/${userId}/upload`, {
+                        method: "POST",
+                        body: formData
+                    });
+                    if (res.ok) {
+                        const tick = document.createElement("div");
+                        tick.className = "tick";
+                        tick.innerText = "✔ Upload ID uploaded";
+                        document.getElementById("uploadStatus").innerHTML = ""; // clear previous
+                        document.getElementById("uploadStatus").appendChild(tick);
+                    } else {
+                        alert("Upload failed");
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert("Server error");
+                }
+            };
+        }
+    </script>
+</body>
+
+</html>
